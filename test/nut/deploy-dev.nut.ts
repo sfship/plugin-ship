@@ -13,6 +13,7 @@
  */
 import { strict as assert } from 'node:assert';
 import { execCmd, TestSession } from '@salesforce/cli-plugins-testkit';
+import { linkShip } from './link-ship.js';
 
 /** The scratch org the flow creates: `<project slug>:<scratch def name>`. */
 const TARGET_ORG = 'mock-ship-project:dev';
@@ -36,8 +37,10 @@ describe('deploy/dev flow (NUT)', () => {
       project: { gitClone: 'https://github.com/bdematt/Mock-Ship-Project.git' },
       devhubAuthStrategy: 'AUTH_URL',
     });
+    linkShip(session);
 
     execCmd('ship flow run deploy/dev', {
+      cli: 'sf',
       ensureExitCode: 0,
       cwd: session.project.dir,
     });

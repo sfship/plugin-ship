@@ -15,6 +15,7 @@ import { strict as assert } from 'node:assert';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { execCmd, TestSession } from '@salesforce/cli-plugins-testkit';
+import { linkShip } from './link-ship.js';
 
 describe('ship project init (NUT)', () => {
   let session: TestSession;
@@ -23,13 +24,14 @@ describe('ship project init (NUT)', () => {
   before(async () => {
     // init only scaffolds files (project:generate is offline), so no dev hub is needed.
     session = await TestSession.create({ devhubAuthStrategy: 'NONE' });
+    linkShip(session);
     // init derives the package dir name from the cwd basename, so run it in a fresh subdir.
     projectDir = join(session.dir, 'init-nut');
     mkdirSync(projectDir);
 
     execCmd(
       'ship project init --name MyPkg --namespace mypkg --package-type Unlocked --repo-url https://github.com/acme/repo',
-      { ensureExitCode: 0, cwd: projectDir }
+      { cli: 'sf', ensureExitCode: 0, cwd: projectDir }
     );
   });
 
