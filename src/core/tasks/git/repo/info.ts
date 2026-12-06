@@ -35,7 +35,9 @@ export default {
     const alias = String(params['github-alias'] ?? 'default');
     const token = getGithubToken(alias);
     if (!token)
-      throw new ExpectedError(`No GitHub token found for alias "${alias}". Run: sf ship service connect github`);
+      throw new ExpectedError(
+        `No GitHub token found for alias "${alias}". Run: sf ship service connect github, or set GH_TOKEN.`
+      );
 
     const repoUrl = (params['repo-url'] as string | undefined) ?? flow.config.project.git?.repoUrl;
     if (!repoUrl)

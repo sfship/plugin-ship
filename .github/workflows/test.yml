@@ -32,6 +32,7 @@ jobs:
       fail-fast: false
     env:
       TESTKIT_AUTH_URL: ${{ secrets.TESTKIT_AUTH_URL }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       SF_USE_GENERIC_UNIX_KEYCHAIN: true
       HUSKY: '0'
     steps:
