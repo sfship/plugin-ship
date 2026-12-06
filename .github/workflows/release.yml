@@ -1,0 +1,79 @@
+name: release
+
+on:
+  push:
+    branches:
+      - prerelease/**
+    tags-ignore:
+      - '*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.changelog.outputs.tag }}
+      dist-tag: ${{ steps.prerelease.outputs.id || 'latest' }}
+      released: ${{ steps.changelog.outputs.skipped == 'false' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the changelog needs history and tags
+
+      - name: Read prerelease id
+        id: prerelease
+        # e.g. "beta" from 1.0.0-beta.11
+        run: echo "id=$(node -p "(require('./package.json').version.split('-')[1] ?? '').split('.')[0]")" >> "$GITHUB_OUTPUT"
+
+      - name: Bump version and tag
+        id: changelog
+        uses: TriPSs/conventional-changelog-action@3a392e9aa44a72686b0fc13259a90d287dd0877c
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          git-user-name: github-actions[bot]
+          git-user-email: 41898282+github-actions[bot]@users.noreply.github.com
+          tag-prefix: ''
+          release-count: '0'
+          # A push releases only when there are semantic commits; a manual run always releases.
+          skip-on-empty: ${{ github.event_name == 'push' }}
+          pre-release: ${{ steps.prerelease.outputs.id && 'true' || 'false' }}
+          pre-release-identifier: ${{ steps.prerelease.outputs.id }}
+          output-file: ${{ steps.prerelease.outputs.id && 'false' || 'CHANGELOG.md' }}
+
+      - name: Create GitHub release
+        if: steps.changelog.outputs.skipped == 'false'
+        run: |
+          printf '%s' "$NOTES" > notes.md
+          gh release create "$TAG" --verify-tag --title "$TAG" --notes-file notes.md ${PRERELEASE:+--prerelease}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.changelog.outputs.tag }}
+          NOTES: ${{ steps.changelog.outputs.clean_changelog }}
+          PRERELEASE: ${{ steps.prerelease.outputs.id }}
+
+  # Publishing runs here rather than on the release event: releases created with
+  # GITHUB_TOKEN don't trigger other workflows.
+  publish:
+    needs: release
+    if: needs.release.outputs.released == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # npm trusted publishing
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.release.outputs.tag }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: yarn
+      - run: yarn install --frozen-lockfile
+      # Trusted publishing needs npm 11.5.1 or later.
+      - run: npm install -g npm@latest
+      - run: npm publish --tag "$DIST_TAG" --access public
+        env:
+          DIST_TAG: ${{ needs.release.outputs.dist-tag }}
