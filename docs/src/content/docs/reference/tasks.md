@@ -204,7 +204,7 @@ Resolves and installs all dependencies declared in `ship.yml` in topological ord
 
 ## package/version/create
 
-Creates a managed package version, as `sf package version create` does. Waits for completion so the resulting version ID is available to subsequent steps. An `ancestorVersion` of `HIGHEST` is left out of the build while the package has no released version.
+Creates a managed package version. Passthrough for `sf package version create`. Waits for completion so the resulting version ID is available to subsequent steps. While the package has no released version, an `ancestorVersion` or `ancestorId` of `HIGHEST` has nothing to resolve to, so the build leaves the ancestor out. `sfdx-project.json` is not modified.
 
 | Param                     | Type    | Required | Description                                                                                          |
 | ------------------------- | ------- | :------: | ---------------------------------------------------------------------------------------------------- |

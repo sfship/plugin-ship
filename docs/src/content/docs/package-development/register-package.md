@@ -46,4 +46,4 @@ Your `sfdx-project.json` should have been modified to include `packageAliases`
 }
 ```
 
-For managed packages, `ancestorVersion: "HIGHEST"` builds each version on the latest released one. Until the package has a release there is nothing to build on, so ship leaves the ancestor out of those builds. The file stays as it is.
+For managed packages, `ancestorVersion: "HIGHEST"` builds each version on the latest released one. Until the package has a released version there is nothing to build on, so `package/version/create` checks the Dev Hub and leaves the ancestor out of those builds. The file stays as it is.
