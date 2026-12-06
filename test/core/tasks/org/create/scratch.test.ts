@@ -14,7 +14,6 @@
 import { strict as assert } from 'node:assert';
 import esmock from 'esmock';
 import { runTask } from '../../run-task.js';
-import { ExpectedError } from '../../../../../src/core/error.js';
 import type { Task } from '../../../../../src/core/task.definition.schema.js';
 import type { ShipConfig } from '../../../../../src/core/config.ship.schema.js';
 
@@ -28,7 +27,6 @@ let existingOrgBehavior: 'not-found' | 'healthy' | 'expired' = 'not-found';
 let removeCalled = false;
 let capturedCreate: Record<string, unknown> | undefined;
 let scratchCreateResult: { username?: string; warnings: string[] } = { username: 'new@scratch.org', warnings: [] };
-let devHubConfigValue: string | undefined = 'default-hub@devhub.org';
 
 const hubOrg: OrgLike = { getUsername: () => 'hub@devhub.org' };
 const existingOrg: OrgLike = {
@@ -66,10 +64,9 @@ const { default: scratchTask }: { default: Pick<Task, 'run'> } = await esmock(
           return existingOrg;
         },
       },
-      ConfigAggregator: {
-        create: async () => ({ getPropertyValue: () => devHubConfigValue }),
-      },
-      OrgConfigProperties: { TARGET_DEV_HUB: 'target-dev-hub' },
+    },
+    '../../../../../src/core/org.devhub.js': {
+      resolveDevHub: async () => hubOrg,
     },
   }
 );
@@ -79,7 +76,6 @@ beforeEach(() => {
   removeCalled = false;
   capturedCreate = undefined;
   scratchCreateResult = { username: 'new@scratch.org', warnings: [] };
-  devHubConfigValue = 'default-hub@devhub.org';
 });
 
 const baseParams = { 'scratch-def': 'my-scratch.json', alias: 'my-org', 'target-dev-hub': 'my-devhub' };
@@ -133,25 +129,10 @@ describe('org/create/scratch', () => {
     assert.equal(capturedCreate?.['nonamespace'], undefined);
   });
 
-  it('throws ExpectedError when no target-dev-hub is configured', async () => {
-    devHubConfigValue = undefined;
-    await assert.rejects(
-      () => runTask(scratchTask, { params: { 'scratch-def': 'my-scratch.json', alias: 'my-org' } }),
-      (e: unknown) => e instanceof ExpectedError && e.message.includes('No dev hub')
-    );
-  });
-
   it('logs warnings from the create result', async () => {
     scratchCreateResult = { username: 'new@scratch.org', warnings: ['Watch out'] };
     const { logs } = await runTask(scratchTask, { params: baseParams });
     assert.ok(logs.some((l) => l.includes('Watch out')));
-  });
-
-  it('falls back to ConfigAggregator when no target-dev-hub param', async () => {
-    const { outputs } = await runTask(scratchTask, {
-      params: { 'scratch-def': 'my-scratch.json', alias: 'my-org' },
-    });
-    assert.equal(outputs['created'], true);
   });
 
   it('keeps ancestors by default', async () => {

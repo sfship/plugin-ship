@@ -13,9 +13,9 @@
  */
 import { readFileSync } from 'node:fs';
 import { resolve, basename, extname } from 'node:path';
-import { scratchOrgCreate, Org, ConfigAggregator, OrgConfigProperties } from '@salesforce/core';
+import { scratchOrgCreate, Org } from '@salesforce/core';
 import type { TaskContext, TaskDefinition } from '../../../task.definition.schema.js';
-import { ExpectedError } from '../../../error.js';
+import { resolveDevHub } from '../../../org.devhub.js';
 
 export default {
   description: 'Creates a scratch org, or skips if a healthy one already exists under the same alias.',
@@ -80,18 +80,7 @@ export default {
     const alias = (params['alias'] as string | undefined) ?? flow.orgs.resolveAlias(defName);
     const duration = (params['duration'] as number | undefined) ?? 1;
 
-    let hubOrg: Org;
-    if (params['target-dev-hub']) {
-      hubOrg = await Org.create({ aliasOrUsername: params['target-dev-hub'] as string });
-    } else {
-      const configAggregator = await ConfigAggregator.create();
-      const devHub = configAggregator.getPropertyValue(OrgConfigProperties.TARGET_DEV_HUB);
-      if (!devHub)
-        throw new ExpectedError(
-          'No dev hub found. Pass `target-dev-hub` param or set a default with `sf config set target-dev-hub`.'
-        );
-      hubOrg = await Org.create({ aliasOrUsername: String(devHub) });
-    }
+    const hubOrg = await resolveDevHub(params['target-dev-hub'] as string | undefined);
 
     try {
       const existingOrg = await Org.create({ aliasOrUsername: alias });
