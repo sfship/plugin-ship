@@ -18,7 +18,7 @@ import { VERSION_TYPES, resolveNextVersion, type VersionType } from '../../../pa
 
 export default {
   description:
-    'Resolves the next package version number by reading the latest GitHub release. Outputs a `.NEXT` version so sf assigns the build slot automatically. Ancestor is handled by sf via `ancestorVersion: "HIGHEST"` in sfdx-project.json (scaffolded by `package/create`), so no ancestor output is needed.',
+    'Resolves the next package version number by reading the latest GitHub release. Outputs a `.NEXT` version so sf assigns the build slot automatically. The ancestor comes from `ancestorVersion: "HIGHEST"` in sfdx-project.json (scaffolded by `sf ship project init`; `package/version/create` leaves it out until the package has a released version), so no ancestor output is needed.',
   params: [
     {
       name: 'version-type',
