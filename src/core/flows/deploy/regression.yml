@@ -23,8 +23,7 @@ steps:
     params:
       path: unpackaged/pre
   deploy-pre:
-    if:
-      value: ${{ steps.check-pre.exists }}
+    if: ${{ steps.check-pre.exists }}
     task: project/deploy/start
     params:
       target-org: ${{ steps.create-org.target-org }}
@@ -48,8 +47,7 @@ steps:
     params:
       path: unpackaged/post
   deploy-post:
-    if:
-      value: ${{ steps.check-post.exists }}
+    if: ${{ steps.check-post.exists }}
     task: project/deploy/start
     params:
       target-org: ${{ steps.create-org.target-org }}

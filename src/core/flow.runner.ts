@@ -18,29 +18,12 @@ import { TaskRegistry } from './task.registry.js';
 import { Store } from './flow.store.js';
 import { FlowRenderer } from './flow.renderer.js';
 import { asError, ExpectedError } from './error.js';
-import { resolvePureToken } from './flow.interpolate.js';
+import { evaluateCondition } from './flow.interpolate.js';
 import { Task } from './task.definition.schema.js';
-
-type StepCondition = NonNullable<FlowStep['if']>;
-
-function resolveConditionValue(condition: StepCondition, context: Record<string, unknown>): unknown {
-  const resolved = resolvePureToken(condition.value, context);
-  return resolved !== undefined ? resolved : condition.value;
-}
 
 function rootMessage(err: Error): string {
   if (err.message) return err.message;
   return err.cause instanceof Error ? rootMessage(err.cause) : err.toString();
-}
-
-function evaluateIf(condition: StepCondition, context: Record<string, unknown>): boolean {
-  const resolved = resolveConditionValue(condition, context);
-  return condition.equals !== undefined ? resolved === condition.equals : Boolean(resolved);
-}
-
-function evaluateIfNot(condition: StepCondition, context: Record<string, unknown>): boolean {
-  const resolved = resolveConditionValue(condition, context);
-  return condition.equals !== undefined ? resolved !== condition.equals : !resolved;
 }
 
 type StepError = { stepId: string; error: Error };
@@ -62,11 +45,7 @@ async function runSteps(
       flow: { hasFailures: context.hasFailures },
     };
 
-    if (step.if && !evaluateIf(step.if, interpolationContext)) {
-      renderer.stepSkipped(stepId);
-      continue;
-    }
-    if (step['if-not'] && !evaluateIfNot(step['if-not'], interpolationContext)) {
+    if (step.if !== undefined && !evaluateCondition(step.if, interpolationContext)) {
       renderer.stepSkipped(stepId);
       continue;
     }

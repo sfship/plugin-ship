@@ -15,33 +15,30 @@
 /* c8 ignore start */
 import { z } from 'zod';
 import { ParamDefinitionSchema, ParamValueSchema } from './task.param.schema.js';
-
-/** A scalar value or null that a condition can compare against. */
-const FlowStepConditionValueSchema = z.union([z.string(), z.number(), z.boolean(), z.null()]);
-
-/** Condition used in `if` / `if-not` step fields. Resolves a `${{ }}` token and optionally compares it to a value. */
-const FlowStepConditionSchema = z
-  .object({
-    value: z.string().describe('A `${{ }}` expression to resolve.'),
-    equals: FlowStepConditionValueSchema.optional().describe(
-      'Value to compare against. When omitted, the condition checks truthiness.'
-    ),
-  })
-  .strict();
+import { findInvalidCondition, findInvalidExpressions } from './flow.interpolate.js';
 
 /** A single step within a flow definition. */
 const FlowStepSchema = z
   .object({
     task: z.string().describe('The task to execute, e.g. "util/log" or "org/create/scratch".'),
     params: z.record(z.string(), ParamValueSchema).optional().describe('Parameters passed to the task.'),
-    if: FlowStepConditionSchema.optional().describe('Run step if condition is truthy (or equals a value).'),
-    'if-not': FlowStepConditionSchema.optional().describe('Run step if condition is falsy (or equals a value).'),
+    if: z
+      .string()
+      .optional()
+      .describe('Expression that must be truthy for the step to run, with or without the `${{ }}` wrapper.'),
     'ignore-failure': z
       .boolean()
       .optional()
       .describe('Continue the flow if this step fails, storing failure state in step outputs.'),
   })
-  .refine((s) => !(s.if && s['if-not']), { message: 'A step cannot have both "if" and "if-not"' });
+  .strict()
+  .superRefine((s, ctx) => {
+    for (const { path, message } of findInvalidExpressions({ params: s.params })) {
+      ctx.addIssue({ code: 'custom', path, message });
+    }
+    const conditionProblem = s.if === undefined ? undefined : findInvalidCondition(s.if);
+    if (conditionProblem) ctx.addIssue({ code: 'custom', path: ['if'], message: conditionProblem });
+  });
 
 /** Defines a named flow: its accepted params and the ordered steps to execute. */
 export const FlowDefinitionSchema = z

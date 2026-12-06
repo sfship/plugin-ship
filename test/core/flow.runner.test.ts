@@ -19,7 +19,7 @@ import { ExpectedError } from '../../src/core/error.js';
 import { OrgRegistry } from '../../src/core/org.registry.js';
 import type { Task } from '../../src/core/task.definition.schema.js';
 import { createFlowContext, type FlowContext } from '../../src/core/flow.context.js';
-import type { FlowDefinition, FlowStep } from '../../src/core/flow.definition.schema.js';
+import type { FlowDefinition } from '../../src/core/flow.definition.schema.js';
 import type { FlowRenderer } from '../../src/core/flow.renderer.js';
 import { handleUncaught, type runFlow as RunFlowFn } from '../../src/core/flow.runner.js';
 import type { Params } from '../../src/core/task.param.schema.js';
@@ -184,89 +184,48 @@ describe('runFlow', () => {
 describe('runFlow — conditional steps', () => {
   type ConditionCase = {
     name: string;
-    condition: Pick<FlowStep, 'if' | 'if-not'>;
+    condition: string;
     params?: Params;
     runs: boolean;
   };
 
   const cases: ConditionCase[] = [
+    { name: 'skips when `if` is falsy', condition: '${{ params.flag }}', params: { flag: '' }, runs: false },
+    { name: 'runs when `if` is truthy', condition: '${{ params.flag }}', params: { flag: 'yes' }, runs: true },
     {
-      name: 'skips when `if` resolves falsy',
-      condition: { if: { value: '${{ params.flag }}' } },
-      params: { flag: '' },
-      runs: false,
-    },
-    {
-      name: 'runs when `if` resolves truthy',
-      condition: { if: { value: '${{ params.flag }}' } },
+      name: 'accepts an expression without the wrapper',
+      condition: 'params.flag',
       params: { flag: 'yes' },
       runs: true,
     },
     {
-      name: 'skips when `if` value !== equals',
-      condition: { if: { value: '${{ params.env }}', equals: 'prod' } },
-      params: { env: 'dev' },
+      name: 'skips when a negated value is set',
+      condition: '${{ !params.flag }}',
+      params: { flag: 'yes' },
       runs: false,
     },
     {
-      name: 'runs when `if` value === equals',
-      condition: { if: { value: '${{ params.env }}', equals: 'prod' } },
+      name: 'runs when a comparison holds',
+      condition: "${{ params.env == 'prod' }}",
       params: { env: 'prod' },
       runs: true,
     },
     {
-      name: 'skips when `if-not` resolves truthy',
-      condition: { 'if-not': { value: '${{ params.flag }}' } },
-      params: { flag: 'yes' },
+      name: 'skips when a comparison fails',
+      condition: "${{ params.env != 'prod' }}",
+      params: { env: 'prod' },
       runs: false,
     },
-    {
-      name: 'runs when `if-not` resolves falsy',
-      condition: { 'if-not': { value: '${{ params.flag }}' } },
-      params: { flag: '' },
-      runs: true,
-    },
-    {
-      name: 'skips when `if-not` value === equals',
-      condition: { 'if-not': { value: '${{ params.env }}', equals: 'ci' } },
-      params: { env: 'ci' },
-      runs: false,
-    },
-    {
-      name: 'runs when `if-not` value !== equals',
-      condition: { 'if-not': { value: '${{ params.env }}', equals: 'ci' } },
-      params: { env: 'dev' },
-      runs: true,
-    },
-    {
-      name: 'resolves a literal (non-token) string as truthy',
-      condition: { if: { value: 'always-truthy' } },
-      runs: true,
-    },
-    {
-      name: 'treats a missing param token as falsy for `if`',
-      condition: { if: { value: '${{ params.missing }}' } },
-      runs: false,
-    },
-    {
-      name: 'treats the number 0 as falsy for `if`',
-      condition: { if: { value: '${{ params.count }}' } },
-      params: { count: 0 },
-      runs: false,
-    },
-    {
-      name: 'treats the string "0" as truthy for `if`',
-      condition: { if: { value: '${{ params.count }}' } },
-      params: { count: '0' },
-      runs: true,
-    },
+    { name: 'treats a missing value as falsy', condition: '${{ params.missing }}', runs: false },
+    { name: 'treats the number 0 as falsy', condition: '${{ params.count }}', params: { count: 0 }, runs: false },
+    { name: 'treats the string "0" as truthy', condition: '${{ params.count }}', params: { count: '0' }, runs: true },
   ];
 
   for (const c of cases) {
     it(c.name, async () => {
       const log: string[] = [];
       const runFlow = await loadRunFlow({ noop: recordingTask('noop', log) });
-      const flow: FlowDefinition = { steps: { step: { task: 'noop', ...c.condition } } };
+      const flow: FlowDefinition = { steps: { step: { task: 'noop', if: c.condition } } };
 
       await runFlow('my-flow', flow, makeContext(c.params));
       assert.deepEqual(log, c.runs ? ['noop'] : []);

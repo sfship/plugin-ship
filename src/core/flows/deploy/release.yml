@@ -29,8 +29,7 @@ steps:
       path: force-app/main/default/classes
       pattern: ${{ config.project.package.testPattern }}
   run-tests:
-    if:
-      value: ${{ steps.find-test-classes.count }}
+    if: ${{ steps.find-test-classes.count }}
     task: apex/run/test
     params:
       target-org: ${{ steps.create-org.target-org }}

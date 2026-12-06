@@ -26,8 +26,7 @@ type Steps = ReadonlyArray<readonly [string, FlowStep]>;
 
 function stepAnnotations(step: FlowStep): string {
   const tags: string[] = [];
-  if (step.if) tags.push('if');
-  if (step['if-not']) tags.push('if-not');
+  if (step.if !== undefined) tags.push('if');
   if (step['ignore-failure']) tags.push('ignore-failure');
   return tags.length ? ` ${StandardColors.info(`[${tags.join(', ')}]`)}` : '';
 }

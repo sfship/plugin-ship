@@ -11,42 +11,91 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import { Evaluator, Lexer, Parser, data, type Expr } from '@actions/expressions';
 
-const PURE_TOKEN = /^\$\{\{\s*([\w.-]+)\s*\}\}$/;
-/** Matches each `${{ path }}` token embedded within a larger string. */
-const EMBEDDED_TOKEN = /\$\{\{\s*([\w.-]+)\s*\}\}/g;
+/** Context names an expression may reference. */
+export const EXPRESSION_CONTEXTS = ['params', 'steps', 'config', 'flow'];
+
+/** Matches each `${{ expression }}` token within a string. */
+const TOKEN = /\$\{\{([\s\S]*?)\}\}/g;
+
+const compiled = new Map<string, Expr>();
 
 /**
- * Traverses a nested object by an array of keys.
- * Returns `undefined` if any segment is missing or non-traversable.
+ * Parses a GitHub Actions expression, caching the result.
+ *
+ * @throws If the expression is malformed or references an unknown context or function.
  */
-export function deepGet(root: unknown, keys: string[]): unknown {
-  let val: unknown = root;
-  for (const key of keys) {
-    if (val == null || typeof val !== 'object') return undefined;
-    val = (val as Record<string, unknown>)[key];
+export function compileExpression(source: string): Expr {
+  let expr = compiled.get(source);
+  if (!expr) {
+    expr = new Parser(new Lexer(source).lex().tokens, EXPRESSION_CONTEXTS, []).parse();
+    compiled.set(source, expr);
   }
-  return val;
+  return expr;
+}
+
+function evaluate(source: string, context: Record<string, unknown>): data.ExpressionData {
+  const full = { ...Object.fromEntries(EXPRESSION_CONTEXTS.map((name) => [name, {}])), ...context };
+  const dictionary = JSON.parse(JSON.stringify(full), data.reviver) as data.Dictionary;
+  return new Evaluator(compileExpression(source), dictionary).evaluate();
+}
+
+function problemWith(source: string): string | undefined {
+  try {
+    compileExpression(source);
+    return undefined;
+  } catch (err) {
+    return `Invalid expression "${source.trim()}": ${(err as Error).message}`;
+  }
+}
+
+export type ExpressionProblem = { path: string[]; message: string };
+
+/** Parses every `${{ }}` token in `value`, recursing into objects, and reports any that fail. */
+export function findInvalidExpressions(value: unknown, path: string[] = []): ExpressionProblem[] {
+  if (value !== null && typeof value === 'object') {
+    return Object.entries(value).flatMap(([k, v]) => findInvalidExpressions(v, [...path, k]));
+  }
+  if (typeof value !== 'string') return [];
+  return [...value.matchAll(TOKEN)].flatMap(([, source]) => {
+    const message = problemWith(source);
+    return message ? [{ path, message }] : [];
+  });
+}
+
+/** An `if:` condition is one expression, with or without the `${{ }}` wrapper. */
+function conditionSource(condition: string): string {
+  const matches = [...condition.matchAll(TOKEN)];
+  return matches.length === 1 && matches[0][0] === condition.trim() ? matches[0][1] : condition;
+}
+
+/** Reports why an `if:` condition can't be parsed, or `undefined` if it can. */
+export function findInvalidCondition(condition: string): string | undefined {
+  return problemWith(conditionSource(condition));
+}
+
+/** Evaluates an `if:` condition against `context`. */
+export function evaluateCondition(condition: string, context: Record<string, unknown>): boolean {
+  return Boolean(JSON.parse(JSON.stringify(evaluate(conditionSource(condition), context), data.replacer)) as unknown);
 }
 
 /**
- * If `value` is exactly one `${{ path }}` token, resolves the path against
- * `context` — yielding `null` when the path is absent so callers can tell
- * "missing" apart from "empty". Returns `undefined` when `value` is not a single
- * pure token, signalling the caller to treat it as a literal or interpolate
- * embedded tokens itself.
+ * If `value` is exactly one `${{ }}` token, evaluates it against `context`,
+ * yielding `null` for a missing value. Returns `undefined` when `value` is not
+ * a single token, so callers can treat it as a literal or interpolate it.
  */
 export function resolvePureToken(value: string, context: Record<string, unknown>): unknown {
-  const match = value.match(PURE_TOKEN);
-  return match ? deepGet(context, match[1].split('.')) ?? null : undefined;
+  const matches = [...value.matchAll(TOKEN)];
+  if (matches.length !== 1 || matches[0][0] !== value) return undefined;
+  return JSON.parse(JSON.stringify(evaluate(matches[0][1], context), data.replacer)) as unknown;
 }
 
 /**
- * Interpolates `${{ some.path }}` tokens in a value by looking up paths in a
- * unified context object. Non-string values are returned unchanged; plain
- * objects are interpolated recursively. A pure token resolves to the looked-up
- * value (or `null`); a token embedded in surrounding text is stringified, with
- * misses replaced by an empty string.
+ * Interpolates `${{ }}` tokens in a value. Non-string values are returned
+ * unchanged; plain objects are interpolated recursively. A single token
+ * resolves to the evaluated value (or `null`); tokens embedded in surrounding
+ * text are converted to strings, with `null` becoming an empty string.
  */
 export function interpolate(value: unknown, context: Record<string, unknown>): unknown {
   if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
@@ -59,10 +108,5 @@ export function interpolate(value: unknown, context: Record<string, unknown>): u
   const resolved = resolvePureToken(value, context);
   if (resolved !== undefined) return resolved;
 
-  let result = value;
-  for (const [match, path] of value.matchAll(EMBEDDED_TOKEN)) {
-    const raw = deepGet(context, path.split('.'));
-    result = result.replace(match, raw != null ? String(raw) : '');
-  }
-  return result;
+  return value.replace(TOKEN, (_match, source: string) => evaluate(source, context).coerceString());
 }
