@@ -41,6 +41,15 @@ function evaluate(source: string, context: Record<string, unknown>): data.Expres
   return new Evaluator(compileExpression(source), dictionary).evaluate();
 }
 
+function problemWith(source: string): string | undefined {
+  try {
+    compileExpression(source);
+    return undefined;
+  } catch (err) {
+    return `Invalid expression "${source.trim()}": ${(err as Error).message}`;
+  }
+}
+
 export type ExpressionProblem = { path: string[]; message: string };
 
 /** Parses every `${{ }}` token in `value`, recursing into objects, and reports any that fail. */
@@ -50,13 +59,25 @@ export function findInvalidExpressions(value: unknown, path: string[] = []): Exp
   }
   if (typeof value !== 'string') return [];
   return [...value.matchAll(TOKEN)].flatMap(([, source]) => {
-    try {
-      compileExpression(source);
-      return [];
-    } catch (err) {
-      return [{ path, message: `Invalid expression "${source.trim()}": ${(err as Error).message}` }];
-    }
+    const message = problemWith(source);
+    return message ? [{ path, message }] : [];
   });
+}
+
+/** An `if:` condition is one expression, with or without the `${{ }}` wrapper. */
+function conditionSource(condition: string): string {
+  const matches = [...condition.matchAll(TOKEN)];
+  return matches.length === 1 && matches[0][0] === condition.trim() ? matches[0][1] : condition;
+}
+
+/** Reports why an `if:` condition can't be parsed, or `undefined` if it can. */
+export function findInvalidCondition(condition: string): string | undefined {
+  return problemWith(conditionSource(condition));
+}
+
+/** Evaluates an `if:` condition against `context`. */
+export function evaluateCondition(condition: string, context: Record<string, unknown>): boolean {
+  return Boolean(JSON.parse(JSON.stringify(evaluate(conditionSource(condition), context), data.replacer)) as unknown);
 }
 
 /**

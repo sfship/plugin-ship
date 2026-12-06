@@ -87,7 +87,7 @@ Expressions can reference `params`, `steps`, `config` and `flow`. Every expressi
 
 ## Conditional Steps
 
-Steps can be skipped at runtime using `if` or `if-not`. Both take a `value` expression and an optional `equals` comparison. When `equals` is omitted, the condition checks for truthiness.
+A step with an `if` runs only when its expression is truthy. Only `false`, `0`, `''` and `null` are falsy, so a step referencing an unset value is skipped. The `${{ }}` wrapper is optional, as in GitHub Actions.
 
 ```yaml
 # yaml-language-server: $schema=https://cdn.jsdelivr.net/npm/@sfship/plugin-ship@beta/lib/schemas/flow.schema.json
@@ -97,21 +97,16 @@ steps:
     params:
       path: unpackaged/post
   deploy-post:
-    if:
-      value: ${{ steps.check-file.exists }}
+    if: ${{ steps.check-file.exists }}
     task: project/deploy/start
     params:
       source-dir: unpackaged/post
   managed-only:
-    if-not:
-      value: ${{ config.project.package.type }}
-      equals: Unlocked
+    if: ${{ config.project.package.type != 'Unlocked' }}
     task: util/log
     params:
       message: Running because this is not an Unlocked package.
 ```
-
-A step cannot have both `if` and `if-not`.
 
 ## Ignoring Failures
 

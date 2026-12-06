@@ -74,8 +74,7 @@ steps:
     params:
       path: unpackaged/pre
   deploy-pre:
-    if:
-      value: ${{ steps.check-pre.exists }}
+    if: ${{ steps.check-pre.exists }}
     task: project/deploy/start
     params:
       target-org: ${{ steps.create-org.target-org }}
@@ -90,8 +89,7 @@ steps:
     params:
       path: unpackaged/post
   deploy-post:
-    if:
-      value: ${{ steps.check-post.exists }}
+    if: ${{ steps.check-post.exists }}
     task: project/deploy/start
     params:
       target-org: ${{ steps.create-org.target-org }}
@@ -106,8 +104,7 @@ steps:
       path: force-app/main/default/classes
       pattern: ${{ config.project.package.testPattern }}
   run-tests:
-    if:
-      value: ${{ steps.find-test-classes.count }}
+    if: ${{ steps.find-test-classes.count }}
     task: apex/run/test
     params:
       target-org: ${{ steps.create-org.target-org }}
@@ -152,8 +149,7 @@ steps:
     params:
       path: unpackaged/pre
   deploy-pre:
-    if:
-      value: ${{ steps.check-pre.exists }}
+    if: ${{ steps.check-pre.exists }}
     task: project/deploy/start
     params:
       target-org: ${{ steps.create-org.target-org }}
@@ -169,8 +165,7 @@ steps:
     params:
       path: unpackaged/post
   deploy-post:
-    if:
-      value: ${{ steps.check-post.exists }}
+    if: ${{ steps.check-post.exists }}
     task: project/deploy/start
     params:
       target-org: ${{ steps.create-org.target-org }}
@@ -182,9 +177,7 @@ steps:
       target-org: ${{ steps.create-org.target-org }}
   load-data:
     task: data/import/tree
-    if:
-      value: ${{ steps.create-org.created }}
-      equals: true
+    if: ${{ steps.create-org.created }}
     params:
       target-org: ${{ steps.create-org.target-org }}
 ```
@@ -216,14 +209,12 @@ steps:
       duration: 1
       no-namespace: true
   resolve-next:
-    if-not:
-      value: ${{ params.version-id }}
+    if: ${{ !params.version-id }}
     task: package/version/resolve-next
     params:
       version-type: ${{ params.version-type }}
   create-version:
-    if-not:
-      value: ${{ params.version-id }}
+    if: ${{ !params.version-id }}
     task: package/version/create
     params:
       code-coverage: false
@@ -238,8 +229,7 @@ steps:
     params:
       path: unpackaged/pre
   deploy-pre:
-    if:
-      value: ${{ steps.check-pre.exists }}
+    if: ${{ steps.check-pre.exists }}
     task: project/deploy/start
     params:
       target-org: ${{ steps.create-org.target-org }}
@@ -254,8 +244,7 @@ steps:
     params:
       path: unpackaged/post
   deploy-post:
-    if:
-      value: ${{ steps.check-post.exists }}
+    if: ${{ steps.check-post.exists }}
     task: project/deploy/start
     params:
       target-org: ${{ steps.create-org.target-org }}
@@ -266,8 +255,7 @@ steps:
       path: force-app/main/default/classes
       pattern: ${{ config.project.package.testPattern }}
   run-tests:
-    if:
-      value: ${{ steps.find-test-classes.count }}
+    if: ${{ steps.find-test-classes.count }}
     task: apex/run/test
     params:
       target-org: ${{ steps.create-org.target-org }}
@@ -304,8 +292,7 @@ steps:
     params:
       path: unpackaged/pre
   deploy-pre:
-    if:
-      value: ${{ steps.check-pre.exists }}
+    if: ${{ steps.check-pre.exists }}
     task: project/deploy/start
     params:
       target-org: ${{ steps.create-org.target-org }}
@@ -320,8 +307,7 @@ steps:
     params:
       path: unpackaged/post
   deploy-post:
-    if:
-      value: ${{ steps.check-post.exists }}
+    if: ${{ steps.check-post.exists }}
     task: project/deploy/start
     params:
       target-org: ${{ steps.create-org.target-org }}
@@ -369,8 +355,7 @@ steps:
     params:
       path: unpackaged/pre
   deploy-pre:
-    if:
-      value: ${{ steps.check-pre.exists }}
+    if: ${{ steps.check-pre.exists }}
     task: project/deploy/start
     params:
       target-org: ${{ steps.create-org.target-org }}
@@ -394,8 +379,7 @@ steps:
     params:
       path: unpackaged/post
   deploy-post:
-    if:
-      value: ${{ steps.check-post.exists }}
+    if: ${{ steps.check-post.exists }}
     task: project/deploy/start
     params:
       target-org: ${{ steps.create-org.target-org }}
@@ -445,8 +429,7 @@ steps:
       path: force-app/main/default/classes
       pattern: ${{ config.project.package.testPattern }}
   run-tests:
-    if:
-      value: ${{ steps.find-test-classes.count }}
+    if: ${{ steps.find-test-classes.count }}
     task: apex/run/test
     params:
       target-org: ${{ steps.create-org.target-org }}

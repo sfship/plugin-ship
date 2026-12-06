@@ -34,17 +34,12 @@ describe('formatFlowPlan', () => {
     const result = formatFlowPlan('my-flow', [['deploy', { task: 'sf/deploy' }]], []);
     assert.match(result, /my-flow/);
     assert.match(result, /deploy/);
-    assert.doesNotMatch(result, /\[(?:if|if-not|ignore-failure)/);
+    assert.doesNotMatch(result, /\[(?:if|ignore-failure)/);
   });
 
   it('appends [if] when a step has an if condition', () => {
-    const result = formatFlowPlan('my-flow', [['deploy', { task: 'sf/deploy', if: { value: 'x' } }]], []);
+    const result = formatFlowPlan('my-flow', [['deploy', { task: 'sf/deploy', if: '${{ params.x }}' }]], []);
     assert.match(result, /\[if\]/);
-  });
-
-  it('appends [if-not] when a step has an if-not condition', () => {
-    const result = formatFlowPlan('my-flow', [['deploy', { task: 'sf/deploy', 'if-not': { value: 'x' } }]], []);
-    assert.match(result, /\[if-not\]/);
   });
 
   it('appends [ignore-failure] when a step has ignore-failure', () => {

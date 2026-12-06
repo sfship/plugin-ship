@@ -138,10 +138,18 @@ describe('FlowRegistry error handling', () => {
   });
 
   it('throws ExpectedError when a flow has an invalid expression', () => {
-    addShipFlow('bad', 'steps:\n  my-step:\n    task: my-task\n    if:\n      value: ${{ github.sha }}\n');
+    addShipFlow('bad', 'steps:\n  my-step:\n    task: my-task\n    if: ${{ github.sha }}\n');
     assert.throws(
       () => new FlowRegistry(SHIP_DIR),
       (err) => err instanceof ExpectedError && err.message.includes('Invalid expression "github.sha"')
+    );
+  });
+
+  it('rejects unknown step keys such as if-not', () => {
+    addShipFlow('old', 'steps:\n  my-step:\n    task: my-task\n    if-not: ${{ params.x }}\n');
+    assert.throws(
+      () => new FlowRegistry(SHIP_DIR),
+      (err) => err instanceof ExpectedError && err.message.includes('if-not')
     );
   });
 });

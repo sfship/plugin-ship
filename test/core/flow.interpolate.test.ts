@@ -12,7 +12,13 @@
  * limitations under the License.
  */
 import { strict as assert } from 'node:assert';
-import { findInvalidExpressions, interpolate, resolvePureToken } from '../../src/core/flow.interpolate.js';
+import {
+  evaluateCondition,
+  findInvalidCondition,
+  findInvalidExpressions,
+  interpolate,
+  resolvePureToken,
+} from '../../src/core/flow.interpolate.js';
 
 const context = {
   params: { zero: '0', wait: 5, branch: '' },
@@ -84,5 +90,27 @@ describe('findInvalidExpressions', () => {
   it('reports unknown functions and malformed expressions', () => {
     assert.equal(findInvalidExpressions("${{ hashFiles('x') }}").length, 1);
     assert.equal(findInvalidExpressions('${{ params.a == }}').length, 1);
+  });
+});
+
+describe('evaluateCondition', () => {
+  it('evaluates with or without the ${{ }} wrapper', () => {
+    assert.equal(evaluateCondition('${{ params.wait > 1 }}', context), true);
+    assert.equal(evaluateCondition('params.wait > 1', context), true);
+    assert.equal(evaluateCondition('  ${{ params.branch }}  ', context), false);
+  });
+});
+
+describe('findInvalidCondition', () => {
+  it('returns undefined for a valid condition', () => {
+    assert.equal(findInvalidCondition('${{ !params.version-id }}'), undefined);
+  });
+
+  it('rejects text mixed with a token', () => {
+    assert.ok(findInvalidCondition('v${{ params.wait }}'));
+  });
+
+  it('rejects an unknown context', () => {
+    assert.ok(findInvalidCondition('github.sha')?.startsWith('Invalid expression "github.sha"'));
   });
 });
