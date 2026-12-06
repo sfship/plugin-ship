@@ -31,6 +31,8 @@ Links your GitHub account so ship can create releases, open pull requests, and r
 sf ship service connect github
 ```
 
+In CI, where there's no keychain, set `GH_TOKEN` or `GITHUB_TOKEN` instead. Ship uses it when no account is connected.
+
 ## Initialize Project
 
 Initializes a Salesforce project with `.ship/` directory and `ship.yml` configuration file. From your empty project directory, run:

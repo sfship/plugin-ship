@@ -86,11 +86,22 @@ const {
   },
 });
 
+const savedEnv = { GH_TOKEN: process.env.GH_TOKEN, GITHUB_TOKEN: process.env.GITHUB_TOKEN };
+
 beforeEach(() => {
+  delete process.env.GH_TOKEN;
+  delete process.env.GITHUB_TOKEN;
   written.clear();
   mkdirCalled = false;
   getTokenStub = () => null;
   setTokenStub = () => {};
+});
+
+after(() => {
+  for (const [key, value] of Object.entries(savedEnv)) {
+    if (value === undefined) delete process.env[key];
+    else process.env[key] = value;
+  }
 });
 
 // ---- normalizeRepo ----------------------------------------------------------
@@ -117,9 +128,22 @@ describe('getGithubToken', () => {
     assert.equal(getGithubToken(), 'ghp_abc123');
   });
 
-  it('returns undefined when no token is stored', () => {
+  it('returns undefined when no token is stored or set in the environment', () => {
     getTokenStub = () => null;
     assert.equal(getGithubToken(), undefined);
+  });
+
+  it('falls back to GH_TOKEN, then GITHUB_TOKEN', () => {
+    process.env.GITHUB_TOKEN = 'ghs_actions';
+    assert.equal(getGithubToken(), 'ghs_actions');
+    process.env.GH_TOKEN = 'ghp_env';
+    assert.equal(getGithubToken(), 'ghp_env');
+  });
+
+  it('prefers the stored token over the environment', () => {
+    process.env.GH_TOKEN = 'ghp_env';
+    getTokenStub = () => 'ghp_abc123';
+    assert.equal(getGithubToken(), 'ghp_abc123');
   });
 });
 

@@ -27,9 +27,12 @@ const SERVICE = 'github';
 /** Metadata for a stored GitHub credential. */
 export type GithubMeta = ServiceMeta & { service: typeof SERVICE };
 
-/** Returns the stored GitHub access token for the given alias, or `undefined` if not connected. */
+/**
+ * Returns the stored GitHub access token for the given alias, falling back to
+ * `GH_TOKEN` or `GITHUB_TOKEN` (for CI), or `undefined` if none is available.
+ */
 export function getGithubToken(alias = 'default'): string | undefined {
-  return getToken(SERVICE, alias) ?? undefined;
+  return getToken(SERVICE, alias) ?? [process.env.GH_TOKEN, process.env.GITHUB_TOKEN].find(Boolean);
 }
 
 /**
