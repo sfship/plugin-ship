@@ -248,7 +248,7 @@ steps:
     task: package/install
     params:
       target-org: ${{ steps.create-org.target-org }}
-      version-id: ${{ steps.create-version.version-id }}${{ params.version-id }}
+      version-id: ${{ steps.create-version.version-id || params.version-id }}
   check-post:
     task: util/file/exists
     params:

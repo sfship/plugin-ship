@@ -76,6 +76,15 @@ Use `${{ }}` to reference dynamic values anywhere in a step's `params`:
 | `${{ steps.<step-id>.<output> }}` | An output from a previous step. See the [Task Reference](/plugin-ship/reference/tasks/) for available outputs. |
 | `${{ config.project.<field> }}`   | A value from `ship.yml`, e.g. `config.project.package.namespace`.                                              |
 
+A token holds a [GitHub Actions expression](https://docs.github.com/actions/learn-github-actions/expressions), so it can do more than reference a value: operators (`!`, `&&`, `||`, `==`, `!=`, `<`, `<=`, `>`, `>=`), literals (`'text'`, numbers, `true`, `false`, `null`) and functions (`contains`, `startsWith`, `endsWith`, `format`, `join`, `toJSON`, `fromJSON`, `case`). For example, `||` picks the first value that is set:
+
+```yaml
+version-id: ${{ steps.create-version.version-id || params.version-id }}
+wait: ${{ params.wait || 30 }}
+```
+
+Expressions can reference `params`, `steps`, `config` and `flow`. Every expression is checked when the flow loads, and an expression that can't be parsed, or that references anything else, stops the flow before any step runs.
+
 ## Conditional Steps
 
 Steps can be skipped at runtime using `if` or `if-not`. Both take a `value` expression and an optional `equals` comparison. When `equals` is omitted, the condition checks for truthiness.

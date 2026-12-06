@@ -49,9 +49,7 @@ steps:
     task: package/install
     params:
       target-org: ${{ steps.create-org.target-org }}
-      # Only one of these resolves per run: create-version's output if it ran,
-      # otherwise the version-id param. Mixed-string concat handles the empty side.
-      version-id: ${{ steps.create-version.version-id }}${{ params.version-id }}
+      version-id: ${{ steps.create-version.version-id || params.version-id }}
   check-post:
     task: util/file/exists
     params:

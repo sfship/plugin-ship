@@ -15,6 +15,7 @@
 /* c8 ignore start */
 import { z } from 'zod';
 import { ParamDefinitionSchema, ParamValueSchema } from './task.param.schema.js';
+import { findInvalidExpressions } from './flow.interpolate.js';
 
 /** A scalar value or null that a condition can compare against. */
 const FlowStepConditionValueSchema = z.union([z.string(), z.number(), z.boolean(), z.null()]);
@@ -22,7 +23,7 @@ const FlowStepConditionValueSchema = z.union([z.string(), z.number(), z.boolean(
 /** Condition used in `if` / `if-not` step fields. Resolves a `${{ }}` token and optionally compares it to a value. */
 const FlowStepConditionSchema = z
   .object({
-    value: z.string().describe('A `${{ }}` expression to resolve.'),
+    value: z.string().describe('A `${{ }}` expression to evaluate.'),
     equals: FlowStepConditionValueSchema.optional().describe(
       'Value to compare against. When omitted, the condition checks truthiness.'
     ),
@@ -41,7 +42,13 @@ const FlowStepSchema = z
       .optional()
       .describe('Continue the flow if this step fails, storing failure state in step outputs.'),
   })
-  .refine((s) => !(s.if && s['if-not']), { message: 'A step cannot have both "if" and "if-not"' });
+  .refine((s) => !(s.if && s['if-not']), { message: 'A step cannot have both "if" and "if-not"' })
+  .superRefine((s, ctx) => {
+    const expressions = { params: s.params, if: s.if?.value, 'if-not': s['if-not']?.value };
+    for (const { path, message } of findInvalidExpressions(expressions)) {
+      ctx.addIssue({ code: 'custom', path, message });
+    }
+  });
 
 /** Defines a named flow: its accepted params and the ordered steps to execute. */
 export const FlowDefinitionSchema = z

@@ -136,4 +136,12 @@ describe('FlowRegistry error handling', () => {
       (err) => err instanceof ExpectedError && err.message.includes('Invalid flow definition')
     );
   });
+
+  it('throws ExpectedError when a flow has an invalid expression', () => {
+    addShipFlow('bad', 'steps:\n  my-step:\n    task: my-task\n    if:\n      value: ${{ github.sha }}\n');
+    assert.throws(
+      () => new FlowRegistry(SHIP_DIR),
+      (err) => err instanceof ExpectedError && err.message.includes('Invalid expression "github.sha"')
+    );
+  });
 });
