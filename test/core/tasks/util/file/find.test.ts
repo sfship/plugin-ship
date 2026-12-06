@@ -30,13 +30,13 @@ describe('util/file/find', () => {
     findFilesResult = ['deploy', 'build'];
     const { outputs } = await runTask(find, { params: { path: 'src' } });
     assert.equal(outputs['files'], 'deploy,build');
-    assert.equal(outputs['count'], '2');
+    assert.equal(outputs['count'], 2);
   });
 
   it('writes empty files and zero count when nothing matches', async () => {
     findFilesResult = [];
     const { outputs } = await runTask(find, { params: { path: 'src' } });
     assert.equal(outputs['files'], '');
-    assert.equal(outputs['count'], '0');
+    assert.equal(outputs['count'], 0);
   });
 });

@@ -249,10 +249,16 @@ describe('runFlow — conditional steps', () => {
       runs: false,
     },
     {
-      name: 'treats the numeric string "0" as falsy for `if`',
+      name: 'treats the number 0 as falsy for `if`',
+      condition: { if: { value: '${{ params.count }}' } },
+      params: { count: 0 },
+      runs: false,
+    },
+    {
+      name: 'treats the string "0" as truthy for `if`',
       condition: { if: { value: '${{ params.count }}' } },
       params: { count: '0' },
-      runs: false,
+      runs: true,
     },
   ];
 

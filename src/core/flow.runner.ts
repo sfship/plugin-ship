@@ -33,18 +33,14 @@ function rootMessage(err: Error): string {
   return err.cause instanceof Error ? rootMessage(err.cause) : err.toString();
 }
 
-function coerce(val: unknown): unknown {
-  return typeof val === 'string' && Number.isFinite(Number(val)) ? Number(val) : val;
-}
-
 function evaluateIf(condition: StepCondition, context: Record<string, unknown>): boolean {
   const resolved = resolveConditionValue(condition, context);
-  return condition.equals !== undefined ? resolved === condition.equals : Boolean(coerce(resolved));
+  return condition.equals !== undefined ? resolved === condition.equals : Boolean(resolved);
 }
 
 function evaluateIfNot(condition: StepCondition, context: Record<string, unknown>): boolean {
   const resolved = resolveConditionValue(condition, context);
-  return condition.equals !== undefined ? resolved !== condition.equals : !coerce(resolved);
+  return condition.equals !== undefined ? resolved !== condition.equals : !resolved;
 }
 
 type StepError = { stepId: string; error: Error };
