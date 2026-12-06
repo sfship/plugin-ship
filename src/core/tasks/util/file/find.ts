@@ -54,7 +54,7 @@ export default {
     },
     {
       name: 'count',
-      type: 'string',
+      type: 'number',
       description: 'Number of matching files found.',
     },
   ],
@@ -68,6 +68,6 @@ export default {
 
     flow.log(`Found ${files.length} file(s) matching "${pattern}" in ${params['path'] as string}.`);
     output.set('files', files.join(','));
-    output.set('count', String(files.length));
+    output.set('count', files.length);
   },
 } satisfies TaskDefinition;
